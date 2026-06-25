@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 class RipleyColors {
-  // Colores institucionales Banco Ripley
-  static const Color purple = Color(0xFF6A1B9A);      // Morado principal
-  static const Color purpleLight = Color(0xFF9C27B0); // Morado claro
-  static const Color purpleDark = Color(0xFF4A148C);  // Morado oscuro
+  static const Color purple = Color(0xFF4F2D7F);
+  static const Color purpleLight = Color(0xFF6B3FA0);
+  static const Color purpleDark = Color(0xFF3A1F5E);
+  static const Color pink = Color(0xFFE4606D);
   static const Color black = Color(0xFF1A1A1A);
   static const Color gold = Color(0xFFFFC107);
   static const Color white = Color(0xFFFFFFFF);
@@ -12,7 +12,7 @@ class RipleyColors {
   static const Color gray = Color(0xFF9E9E9E);
   static const Color grayDark = Color(0xFF424242);
   static const Color success = Color(0xFF4CAF50);
-  static const Color error = Color(0xFFE30613);
+  static const Color error = Color(0xFFE4606D);
 }
 
 class RipleyTheme {

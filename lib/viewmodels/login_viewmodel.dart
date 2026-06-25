@@ -1,41 +1,43 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class LoginViewModel extends ChangeNotifier {
+  final ApiService _api = ApiService();
   bool _isLoading = false;
   String? _errorMessage;
+  bool _isAuthenticated = false;
+  String? _dni;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  bool get isAuthenticated => _isAuthenticated;
+  String? get dni => _dni;
 
-  bool validateLogin(String email, String password) {
+  Future<bool> login(String dni, String password) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
-    // Simular tiempo de carga
-    Future.delayed(const Duration(milliseconds: 500), () {
+    try {
+      final result = await _api.login(dni, password);
+      _dni = dni;
+      _isAuthenticated = true;
       _isLoading = false;
       notifyListeners();
-    });
-
-    // Validaciones
-    if (email.isEmpty || password.isEmpty) {
-      _errorMessage = 'Por favor completa todos los campos';
-      _isLoading = false;
-      notifyListeners();
-      return false;
-    }
-
-    if (password.length < 3) {
-      _errorMessage = 'La contraseña debe tener al menos 3 caracteres';
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
       _isLoading = false;
       notifyListeners();
       return false;
     }
+  }
 
-    _isLoading = false;
+  Future<void> logout() async {
+    await _api.logout();
+    _isAuthenticated = false;
+    _dni = null;
     notifyListeners();
-    return true;
   }
 
   void clearError() {

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../viewmodels/login_viewmodel.dart';
 import '../theme/app_theme.dart';
+import 'home_screen.dart';
+import '../widgets/logo_ripley.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,28 +13,31 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController();
+  final _dniController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _dniController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  void _handleLogin() async {
+  Future<void> _handleLogin() async {
     final viewModel = context.read<LoginViewModel>();
     viewModel.clearError();
 
-    final isValid = viewModel.validateLogin(
-      _emailController.text.trim(),
+    final success = await viewModel.login(
+      _dniController.text.trim(),
       _passwordController.text,
     );
 
-    if (isValid && mounted) {
-      Navigator.pushReplacementNamed(context, '/home');
+    if (success && mounted) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      );
     }
   }
 
@@ -42,87 +47,72 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       body: Container(
-        color: RipleyColors.white,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFF4F2D7F), // Morado principal
+              Color(0xFF6B3FA0), // Morado claro
+              Color(0xFFE8E0F0), // Morado muy claro (base)
+            ],
+            stops: [0.0, 0.4, 1.0],
+          ),
+        ),
         child: SafeArea(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SizedBox(height: 60),
+                const SizedBox(height: 40),
 
                 // Logo Banco Ripley
-                Container(
-                  height: 80,
-                  width: 80,
-                  decoration: BoxDecoration(
-                    color: RipleyColors.purple,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: RipleyColors.purple.withOpacity(0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'R',
-                      style: TextStyle(
-                        fontSize: 48,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
+                Center(
+                  child: const LogoRipley(
+                    size: 100,
+                    showText: false,
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
 
-                // Nombre del banco
                 const Text(
                   'Banco Ripley',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
-                    color: RipleyColors.black,
+                    color: Colors.white,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 const Text(
-                  'Una app solo para ti',
+                  'Tu banca móvil 100% digital',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 14,
-                    color: RipleyColors.grayDark,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Descubre ofertas exclusivas y 100% digital',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: RipleyColors.gray,
+                    color: Colors.white70,
+                    letterSpacing: 1.0,
                   ),
                 ),
                 const SizedBox(height: 48),
 
-                // Formulario de login
+                // Formulario de login (con fondo blanco semi-transparente)
                 Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(28),
                   decoration: BoxDecoration(
-                    color: RipleyColors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: RipleyColors.grayLight),
+                    color: Colors.white.withOpacity(0.92),
+                    borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 10,
-                        offset: const Offset(0, 2),
+                        color: Colors.black.withOpacity(0.15),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
                       ),
                     ],
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.3),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,23 +121,50 @@ class _LoginScreenState extends State<LoginScreen> {
                         'Iniciar Sesión',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 22,
                           fontWeight: FontWeight.bold,
-                          color: RipleyColors.black,
+                          color: Color(0xFF4F2D7F),
                         ),
                       ),
-                      const SizedBox(height: 24),
-
-                      // Campo email
-                      TextField(
-                        controller: _emailController,
-                        decoration: const InputDecoration(
-                          labelText: 'Correo electrónico',
-                          hintText: 'usuario@ejemplo.com',
-                          prefixIcon: Icon(Icons.email_outlined),
-                          border: OutlineInputBorder(),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'Accede a tu cuenta',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF666666),
                         ),
-                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      const SizedBox(height: 28),
+
+                      // Campo DNI
+                      TextField(
+                        controller: _dniController,
+                        decoration: InputDecoration(
+                          labelText: 'DNI',
+                          hintText: 'Ej. 12345678',
+                          prefixIcon: const Icon(
+                            Icons.person_outline,
+                            color: Color(0xFF4F2D7F),
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE8E4ED),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF4F2D7F),
+                              width: 2,
+                            ),
+                          ),
+                          filled: true,
+                          fillColor: Colors.white,
+                        ),
+                        keyboardType: TextInputType.number,
+                        maxLength: 8,
                       ),
                       const SizedBox(height: 16),
 
@@ -158,11 +175,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         decoration: InputDecoration(
                           labelText: 'Contraseña',
                           hintText: '••••••••',
-                          prefixIcon: const Icon(Icons.lock_outline),
+                          prefixIcon: const Icon(
+                            Icons.lock_outline,
+                            color: Color(0xFF4F2D7F),
+                          ),
                           suffixIcon: IconButton(
                             icon: Icon(
                               _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                              color: RipleyColors.gray,
+                              color: const Color(0xFF999999),
                             ),
                             onPressed: () {
                               setState(() {
@@ -170,60 +190,92 @@ class _LoginScreenState extends State<LoginScreen> {
                               });
                             },
                           ),
-                          border: const OutlineInputBorder(),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFE8E4ED),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF4F2D7F),
+                              width: 2,
+                            ),
+                          ),
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
                       ),
                       const SizedBox(height: 12),
 
-                      // Olvidó contraseña
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () {},
-                          child: const Text(
-                            '¿Olvidaste tu contraseña?',
-                            style: TextStyle(
-                              color: RipleyColors.purple,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-
                       // Mensaje de error
                       if (viewModel.errorMessage != null)
                         Padding(
-                          padding: const EdgeInsets.only(top: 16),
+                          padding: const EdgeInsets.only(top: 8),
                           child: Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: RipleyColors.error.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(8),
+                              color: const Color(0xFFFDE8EB),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFE4606D),
+                              ),
                             ),
                             child: Text(
                               viewModel.errorMessage!,
-                              style: const TextStyle(color: RipleyColors.error),
+                              style: const TextStyle(
+                                color: Color(0xFFE4606D),
+                                fontSize: 13,
+                              ),
                               textAlign: TextAlign.center,
                             ),
                           ),
                         ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: 12),
+
+                      // ✅ SOLO "¿Olvidaste tu contraseña?" (sin Recordarme)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton(
+                            onPressed: () {},
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 0),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              '¿Olvidaste tu contraseña?',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF4F2D7F),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 16),
 
                       // Botón ingresar
                       ElevatedButton(
                         onPressed: viewModel.isLoading ? null : _handleLogin,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: RipleyColors.purple,
-                          foregroundColor: RipleyColors.white,
-                          minimumSize: const Size(double.infinity, 50),
+                          backgroundColor: const Color(0xFF4F2D7F),
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(double.infinity, 54),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(14),
                           ),
+                          elevation: 4,
+                          shadowColor: const Color(0xFF4F2D7F).withOpacity(0.4),
                         ),
                         child: viewModel.isLoading
                             ? const SizedBox(
-                                height: 20,
-                                width: 20,
+                                height: 22,
+                                width: 22,
                                 child: CircularProgressIndicator(
                                   color: Colors.white,
                                   strokeWidth: 2,
@@ -243,82 +295,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
                 const SizedBox(height: 24),
 
-                // Demo info
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: RipleyColors.purple.withOpacity(0.05),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: RipleyColors.purple.withOpacity(0.2)),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: RipleyColors.purple,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.info_outline,
-                          color: Colors.white,
-                          size: 16,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '🔐 Modo Demo',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: RipleyColors.black,
-                              ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Ingresa cualquier correo y contraseña (mínimo 3 caracteres)',
-                              style: TextStyle(fontSize: 11, color: RipleyColors.grayDark),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const SizedBox(height: 24),
-
-                // Footer - Registrar
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      '¿No tienes cuenta?',
-                      style: TextStyle(color: RipleyColors.grayDark),
-                    ),
-                    TextButton(
-                      onPressed: () {},
-                      child: const Text(
-                        'Regístrate',
-                        style: TextStyle(
-                          color: RipleyColors.purple,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 16),
-
-                // Versión de la app
+                // Footer - Versión de la app
                 const Text(
                   'Versión 1.0.0',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 10, color: RipleyColors.gray),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Colors.white60,
+                  ),
                 ),
                 const SizedBox(height: 20),
               ],

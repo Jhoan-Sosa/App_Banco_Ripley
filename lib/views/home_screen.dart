@@ -1,14 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../viewmodels/home_viewmodel.dart';
+import '../viewmodels/login_viewmodel.dart';
 import '../theme/app_theme.dart';
+import 'solicitud_screen.dart';
+import 'notificaciones_screen.dart';
+import 'perfil_screen.dart';
+import 'ahorros_screen.dart';
+import 'creditos_screen.dart';
+import 'pagos_screen.dart';
+import '../widgets/logo_ripley.dart';
+import '../widgets/credit_card.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _selectedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<HomeViewModel>().cargarDatosCliente();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<HomeViewModel>();
+
+    if (viewModel.isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
 
     return Scaffold(
       backgroundColor: RipleyColors.grayLight,
@@ -18,36 +50,7 @@ class HomeScreen extends StatelessWidget {
         foregroundColor: RipleyColors.black,
         title: Row(
           children: [
-            // Logo oficial Banco Ripley
-            Container(
-              height: 36,
-              width: 36,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [RipleyColors.purple, RipleyColors.purpleLight],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: RipleyColors.purple.withOpacity(0.3),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Center(
-                child: Text(
-                  'R',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
+            const LogoRipley(size: 36),
             const SizedBox(width: 8),
             const Text(
               'Banco Ripley',
@@ -62,11 +65,21 @@ class HomeScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications_none, color: RipleyColors.purple),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificacionesScreen()),
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.person_outline, color: RipleyColors.purple),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const PerfilScreen()),
+              );
+            },
           ),
         ],
       ),
@@ -74,7 +87,7 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header de bienvenida
+            // Header de bienvenida con Tarjeta de Crédito
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -115,7 +128,6 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      // Puntos Ripley
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
@@ -139,113 +151,95 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
-                  
-                  // Tarjeta de saldo principal
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Saldo Total Disponible',
-                          style: TextStyle(
-                            color: RipleyColors.grayDark,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          viewModel.saldoFormateado,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.bold,
-                            color: RipleyColors.black,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            _buildSaldoItem(
-                              Icons.trending_up,
-                              'Ingresos',
-                              viewModel.ingresosFormateado,
-                              RipleyColors.success,
-                            ),
-                            const SizedBox(width: 24),
-                            _buildSaldoItem(
-                              Icons.trending_down,
-                              'Gastos',
-                              viewModel.gastosFormateado,
-                              RipleyColors.error,
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 16),
+
+                  // ✅ Tarjeta de Crédito
+                  CreditCard(
+                    nombreUsuario: viewModel.nombreUsuario,
+                    saldoDisponible: viewModel.saldoTotal,
                   ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
-            // Acciones rápidas
+
+            // ✅ ACCIONES RÁPIDAS
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _buildQuickAction(Icons.qr_code_scanner, 'Pagar QR'),
-                  _buildQuickAction(Icons.swap_horiz, 'Transferir'),
-                  _buildQuickAction(Icons.receipt, 'Pagar servicio'),
-                  _buildQuickAction(Icons.phone_android, 'Recargar'),
+                  _buildQuickAction(
+                    Icons.qr_code_scanner,
+                    'Pagar QR',
+                    () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PagosScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildQuickAction(
+                    Icons.swap_horiz,
+                    'Transferir',
+                    () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PagosScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildQuickAction(
+                    Icons.receipt,
+                    'Pagar servicio',
+                    () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PagosScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildQuickAction(
+                    Icons.assignment_add,
+                    'Solicitar\nCrédito',
+                    () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const SolicitudScreen(),
+                        ),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
-            // Sección Mis Productos
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Mis Productos',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: RipleyColors.black,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {},
-                    style: TextButton.styleFrom(
-                      foregroundColor: RipleyColors.purple,
-                    ),
-                    child: const Text('Ver todos'),
-                  ),
-                ],
+
+            // ✅ SECCIÓN MIS PRODUCTOS (SIN "Ver todos")
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 20),
+              child: Text(
+                'Mis Productos',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: RipleyColors.black,
+                ),
               ),
             ),
-            
+
             const SizedBox(height: 12),
-            
-            // Tarjetas de productos (desplazamiento horizontal)
+
+            // Tarjetas de productos
             SizedBox(
               height: 180,
               child: ListView(
@@ -278,73 +272,10 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
-            // Ofertas destacadas
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Ofertas para ti',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: RipleyColors.black,
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () {},
-                    style: TextButton.styleFrom(
-                      foregroundColor: RipleyColors.purple,
-                    ),
-                    child: const Text('Ver más'),
-                  ),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 12),
-            
-            // Carrusel de ofertas
-            SizedBox(
-              height: 140,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                children: [
-                  _buildOfferCard(
-                    icon: Icons.local_taxi,
-                    title: 'Taxis y Delivery',
-                    description: 'Hasta \$50 de descuento',
-                    backgroundColor: RipleyColors.purple.withOpacity(0.1),
-                    iconColor: RipleyColors.purple,
-                  ),
-                  const SizedBox(width: 12),
-                  _buildOfferCard(
-                    icon: Icons.shopping_bag,
-                    title: 'Tiendas Ripley',
-                    description: '25% de descuento',
-                    backgroundColor: RipleyColors.gold.withOpacity(0.15),
-                    iconColor: RipleyColors.gold,
-                  ),
-                  const SizedBox(width: 12),
-                  _buildOfferCard(
-                    icon: Icons.restaurant,
-                    title: 'Restaurantes',
-                    description: '2x1 en comidas',
-                    backgroundColor: RipleyColors.purpleLight.withOpacity(0.1),
-                    iconColor: RipleyColors.purpleLight,
-                  ),
-                ],
-              ),
-            ),
-            
-            const SizedBox(height: 24),
-            
-            // Últimos movimientos
+
+            // ✅ ÚLTIMOS MOVIMIENTOS CON "VER HISTORIAL COMPLETO"
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Row(
@@ -359,26 +290,28 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                   TextButton(
-                    onPressed: () {},
+                    onPressed: () {
+                      _mostrarHistorialCompleto(context, viewModel.movimientos);
+                    },
                     style: TextButton.styleFrom(
                       foregroundColor: RipleyColors.purple,
                     ),
-                    child: const Text('Ver historial'),
+                    child: const Text('Ver historial completo'),
                   ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 12),
-            
-            // Lista de movimientos
+
+            // Lista de movimientos (últimos 3)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
                 children: viewModel.ultimosMovimientos.map((mov) => _buildTransactionItem(mov)).toList(),
               ),
             ),
-            
+
             const SizedBox(height: 80),
           ],
         ),
@@ -395,11 +328,45 @@ class HomeScreen extends StatelessWidget {
         ),
         child: BottomNavigationBar(
           type: BottomNavigationBarType.fixed,
-          currentIndex: 0,
+          currentIndex: _selectedIndex,
           selectedItemColor: RipleyColors.purple,
           unselectedItemColor: RipleyColors.gray,
           backgroundColor: RipleyColors.white,
           elevation: 0,
+          onTap: (index) {
+            setState(() {
+              _selectedIndex = index;
+            });
+            switch (index) {
+              case 0:
+                // Ya estamos en Home
+                break;
+              case 1:
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const AhorrosScreen()),
+                );
+                break;
+              case 2:
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const CreditosScreen()),
+                );
+                break;
+              case 3:
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PagosScreen()),
+                );
+                break;
+              case 4:
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PerfilScreen()),
+                );
+                break;
+            }
+          },
           items: const [
             BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Inicio'),
             BottomNavigationBarItem(icon: Icon(Icons.savings), label: 'Ahorros'),
@@ -412,50 +379,95 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSaldoItem(IconData icon, String label, String value, Color color) {
-    return Row(
-      children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(width: 8),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: RipleyColors.gray)),
-            Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: color)),
-          ],
-        ),
-      ],
+  // ✅ Mostrar historial completo
+  void _mostrarHistorialCompleto(BuildContext context, List<Map<String, dynamic>> movimientos) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          initialChildSize: 0.7,
+          minChildSize: 0.3,
+          maxChildSize: 0.9,
+          expand: false,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    'Historial Completo',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4F2D7F),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: ListView.builder(
+                    controller: scrollController,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: movimientos.length,
+                    itemBuilder: (context, index) {
+                      return _buildTransactionItem(movimientos[index]);
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
     );
   }
 
-  Widget _buildQuickAction(IconData icon, String label) {
-    return Column(
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [RipleyColors.purple, RipleyColors.purpleLight],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                color: RipleyColors.purple.withOpacity(0.3),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+  Widget _buildQuickAction(IconData icon, String label, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [RipleyColors.purple, RipleyColors.purpleLight],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: RipleyColors.purple.withOpacity(0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Icon(icon, color: Colors.white, size: 24),
           ),
-          child: Icon(icon, color: Colors.white, size: 24),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: RipleyColors.grayDark),
-        ),
-      ],
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: RipleyColors.grayDark),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 
@@ -519,59 +531,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildOfferCard({
-    required IconData icon,
-    required String title,
-    required String description,
-    required Color backgroundColor,
-    required Color iconColor,
-  }) {
-    return Container(
-      width: 200,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 28),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: RipleyColors.black,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: const TextStyle(fontSize: 11, color: RipleyColors.grayDark),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
+  // ✅ Movimiento con colores verde/rojo
   Widget _buildTransactionItem(Map<String, dynamic> movimiento) {
     final isIngreso = movimiento['tipo'] == 'ingreso';
-    final color = isIngreso ? RipleyColors.success : RipleyColors.purple;
+    final color = isIngreso ? Colors.green : Colors.red;
     final signo = isIngreso ? '+' : '-';
     final icon = isIngreso ? Icons.arrow_downward : Icons.arrow_upward;
 
