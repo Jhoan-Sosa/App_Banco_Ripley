@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://localhost:8003';
+  static const String baseUrl = 'https://banco-ripley-backend.onrender.com';
   static const String clienteEndpoint = '/cliente';
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
